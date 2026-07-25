@@ -119,6 +119,27 @@ def ensure_hf_files(rel_patterns: list[str]) -> None:
     )
 
 
+DATA_ROOT_ABS = os.path.realpath(DATA_ROOT)
+
+
+def _resolve_under_data_root(path: str | None) -> str | None:
+    """Resolve ``path`` and return it only if it stays inside ``DATA_ROOT``.
+
+    Paths reaching the download/render handlers originate from component
+    values; confining them to the dataset directory keeps a crafted value from
+    reading or packaging files elsewhere on the host.
+    """
+    if not path:
+        return None
+    resolved = os.path.realpath(path)
+    if (
+        os.path.commonpath([resolved, DATA_ROOT_ABS]) != DATA_ROOT_ABS
+        or resolved == DATA_ROOT_ABS
+    ):
+        return None
+    return resolved
+
+
 csv_path = os.path.join(DATA_ROOT, CSV_FILE)
 df = pd.read_csv(csv_path)
 TMP_DIR = os.path.join(
@@ -148,6 +169,7 @@ def _unique_path(
     src_path: str | None, session_hash: str, kind: str
 ) -> str | None:
     """Link/copy src to GRADIO_TEMP_DIR/session_hash with random filename. Always return a fresh URL."""
+    src_path = _resolve_under_data_root(src_path)
     if not src_path:
         return None
     tmp_root = (
@@ -209,6 +231,7 @@ def _colored_collision_path(
 
     Returns ``(glb_path, bounding_radius)`` for camera framing.
     """
+    collision_path = _resolve_under_data_root(collision_path)
     if not collision_path:
         return None, None
 
@@ -553,6 +576,7 @@ def render_meshes(
             True,
         )
 
+    visual_path = _resolve_under_data_root(visual_path)
     visual_unique = (
         _unique_path(visual_path, session_hash, "visual")
         if visual_path
@@ -652,6 +676,15 @@ def _fmt_zip_path(
     return os.path.join(user_dir, zip_name), uid, zip_name
 
 
+def _validated_asset_dir(asset_dir: str) -> str | None:
+    """Asset dir confined to ``DATA_ROOT``, or ``None`` (with a warning)."""
+    resolved = _resolve_under_data_root(asset_dir)
+    if resolved is None or not os.path.isdir(resolved):
+        gr.Warning("Please select an asset first.")
+        return None
+    return resolved
+
+
 def download_urdf(asset_dir: str, req: gr.Request) -> str | None:
     """Package the ``.urdf`` file(s) and the ``mesh/`` folder (minus ``.glb``).
 
@@ -659,8 +692,8 @@ def download_urdf(asset_dir: str, req: gr.Request) -> str | None:
     ``.obj`` + material files; the ``.glb`` (a separate viewer asset) and all
     other formats (USD/MJCF/video/...) are intentionally excluded.
     """
-    if not asset_dir or not os.path.isdir(asset_dir):
-        gr.Warning("Please select an asset first.")
+    asset_dir = _validated_asset_dir(asset_dir)
+    if asset_dir is None:
         return None
     gr.Info("⏳ Preparing URDF asset for download, please wait...")
     rel = _rel_dir(asset_dir)
@@ -683,8 +716,8 @@ def download_urdf(asset_dir: str, req: gr.Request) -> str | None:
 
 def download_usd(asset_dir: str, req: gr.Request) -> str | None:
     """Package the ``.usd`` file together with its ``textures/`` folder."""
-    if not asset_dir or not os.path.isdir(asset_dir):
-        gr.Warning("Please select an asset first.")
+    asset_dir = _validated_asset_dir(asset_dir)
+    if asset_dir is None:
         return None
 
     gr.Info("⏳ Preparing USD asset for download, please wait...")
@@ -715,8 +748,8 @@ def download_usd(asset_dir: str, req: gr.Request) -> str | None:
 
 def download_mjcf(asset_dir: str, req: gr.Request) -> str | None:
     """Package the ``mjcf/`` folder."""
-    if not asset_dir or not os.path.isdir(asset_dir):
-        gr.Warning("Please select an asset first.")
+    asset_dir = _validated_asset_dir(asset_dir)
+    if asset_dir is None:
         return None
 
     gr.Info("⏳ Preparing MJCF asset for download, please wait...")
@@ -734,8 +767,8 @@ def download_mjcf(asset_dir: str, req: gr.Request) -> str | None:
 
 def download_affordance(asset_dir: str, req: gr.Request) -> str | None:
     """Package the ``affordance/`` folder."""
-    if not asset_dir or not os.path.isdir(asset_dir):
-        gr.Warning("Please select an asset first.")
+    asset_dir = _validated_asset_dir(asset_dir)
+    if asset_dir is None:
         return None
 
     gr.Info("⏳ Preparing affordance asset for download, please wait...")
