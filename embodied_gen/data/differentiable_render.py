@@ -42,6 +42,7 @@ from embodied_gen.data.utils import (
     save_images,
 )
 from embodied_gen.utils.enum import RenderItems
+from embodied_gen.utils.general import override_args_with_kwargs
 
 os.environ["OPENCV_IO_ENABLE_OPENEXR"] = "1"
 os.environ["TORCH_EXTENSIONS_DIR"] = os.path.expanduser(
@@ -582,9 +583,7 @@ def parse_args():
 
 def entrypoint(**kwargs) -> None:
     args = parse_args()
-    for k, v in kwargs.items():
-        if hasattr(args, k) and v is not None:
-            setattr(args, k, v)
+    args = override_args_with_kwargs(args, kwargs)
 
     camera_settings = CameraSetting(
         num_images=args.num_images,

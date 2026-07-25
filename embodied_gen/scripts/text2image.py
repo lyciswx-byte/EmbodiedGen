@@ -31,6 +31,7 @@ from embodied_gen.models.text_model import (
     build_text2img_pipeline,
     text2img_gen,
 )
+from embodied_gen.utils.general import override_args_with_kwargs
 from embodied_gen.utils.process_media import parse_text_prompts
 
 logging.basicConfig(level=logging.INFO)
@@ -98,9 +99,7 @@ def entrypoint(
     **kwargs,
 ) -> list[str]:
     args = parse_args()
-    for k, v in kwargs.items():
-        if hasattr(args, k) and v is not None:
-            setattr(args, k, v)
+    args = override_args_with_kwargs(args, kwargs)
 
     prompts = parse_text_prompts(args.prompts)
     os.makedirs(args.output_root, exist_ok=True)
@@ -116,9 +115,9 @@ def entrypoint(
             ip_img_paths = ip_img_paths * len(prompts)
     else:
         raise ValueError("Invalid ref_image paths.")
-    assert len(ip_img_paths) == len(
-        prompts
-    ), f"Number of ref images does not match prompts, {len(ip_img_paths)} != {len(prompts)}"  # noqa
+    assert len(ip_img_paths) == len(prompts), (
+        f"Number of ref images does not match prompts, {len(ip_img_paths)} != {len(prompts)}"
+    )  # noqa
 
     if pipeline is None:
         if args.ref_scale > 0:
@@ -147,9 +146,7 @@ def entrypoint(
 
         save_paths = []
         for sub_idx, image in enumerate(images):
-            save_path = (
-                f"{args.output_root}/sample_{idx*args.n_sample+sub_idx}.png"
-            )
+            save_path = f"{args.output_root}/sample_{idx * args.n_sample + sub_idx}.png"
             image.save(save_path)
             save_paths.append(save_path)
 

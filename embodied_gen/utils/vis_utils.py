@@ -1,3 +1,4 @@
+import math
 import os
 import sys
 import textwrap
@@ -11,10 +12,64 @@ from embodied_gen.utils.log import logger
 __all__ = [
     "PALETTE",
     "collect_colors",
+    "combine_images_to_grid",
     "render_grid",
     "visualize_partsemantics",
     "show_grasps",
 ]
+
+
+def combine_images_to_grid(
+    images: list[str | Image.Image],
+    cat_row_col: tuple[int, int] = None,
+    target_wh: tuple[int, int] = (512, 512),
+    image_mode: str = "RGB",
+) -> list[Image.Image]:
+    """Combines multiple images into a grid.
+
+    Args:
+        images (list[str | Image.Image]): List of image paths or PIL Images.
+        cat_row_col (tuple[int, int], optional): Grid rows and columns.
+        target_wh (tuple[int, int], optional): Target image size.
+        image_mode (str, optional): Image mode.
+
+    Returns:
+        list[Image.Image]: List containing the grid image.
+
+    Example:
+        ```py
+        from embodied_gen.utils.vis_utils import combine_images_to_grid
+        grid = combine_images_to_grid(["img1.png", "img2.png"])
+        grid[0].save("grid.png")
+        ```
+    """
+    n_images = len(images)
+    if n_images == 0:
+        return []
+    if n_images == 1:
+        return images
+
+    if cat_row_col is None:
+        n_col = math.ceil(math.sqrt(n_images))
+        n_row = math.ceil(n_images / n_col)
+    else:
+        n_row, n_col = cat_row_col
+
+    images = [
+        Image.open(p).convert(image_mode) if isinstance(p, str) else p
+        for p in images
+    ]
+    images = [img.resize(target_wh) for img in images]
+
+    grid_w, grid_h = n_col * target_wh[0], n_row * target_wh[1]
+    grid = Image.new(image_mode, (grid_w, grid_h), (0, 0, 0))
+
+    for idx, img in enumerate(images):
+        row, col = divmod(idx, n_col)
+        grid.paste(img, (col * target_wh[0], row * target_wh[1]))
+
+    return [grid]
+
 
 PALETTE = [
     (0, [230, 25, 75], "Red"),
@@ -208,10 +263,7 @@ def render_grid(
     grid_cols: int = 3,
     view_size: int = 512,
 ) -> tuple[str, list[str]]:
-    from embodied_gen.utils.process_media import (
-        combine_images_to_grid,
-        render_asset3d,
-    )
+    from embodied_gen.utils.process_media import render_asset3d
 
     image_paths = render_asset3d(
         mesh_path,

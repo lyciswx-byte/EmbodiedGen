@@ -42,6 +42,7 @@ from embodied_gen.data.utils import (
 )
 from embodied_gen.models.delight_model import DelightingModel
 from embodied_gen.models.sr_model import ImageRealESRGAN
+from embodied_gen.utils.general import override_args_with_kwargs
 from embodied_gen.utils.process_media import vcat_pil_images
 
 logging.basicConfig(
@@ -796,9 +797,7 @@ def entrypoint(
         trimesh.Trimesh: Textured mesh.
     """
     args = parse_args()
-    for k, v in kwargs.items():
-        if hasattr(args, k) and v is not None:
-            setattr(args, k, v)
+    args = override_args_with_kwargs(args, kwargs)
 
     # Setup camera parameters.
     camera_params = CameraSetting(
