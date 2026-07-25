@@ -151,6 +151,7 @@ def decompose_convex_mesh(
         seed=seed,
     )
 
+    last_error: Exception | None = None
     try:
         decompose_convex_coacd(
             filename, outfile, params, verbose, auto_scale, scale_factor
@@ -158,8 +159,8 @@ def decompose_convex_mesh(
         if os.path.exists(outfile):
             return outfile
     except Exception as e:
-        if verbose:
-            print(f"Decompose convex first attempt failed: {e}.")
+        last_error = e
+        logger.warning(f"Decompose convex first attempt failed: {e}.")
 
     if preprocess_mode != "on":
         try:
@@ -170,12 +171,14 @@ def decompose_convex_mesh(
             if os.path.exists(outfile):
                 return outfile
         except Exception as e:
-            if verbose:
-                print(
-                    f"Decompose convex second attempt with preprocess_mode='on' failed: {e}"
-                )
+            last_error = e
+            logger.warning(
+                f"Decompose convex second attempt with preprocess_mode='on' failed: {e}"
+            )
 
-    raise RuntimeError(f"Convex decomposition failed on {filename}")
+    raise RuntimeError(
+        f"Convex decomposition failed on {filename}"
+    ) from last_error
 
 
 def decompose_convex_mp(

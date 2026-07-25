@@ -307,11 +307,11 @@ class GPTclient:
             response = self.completion_with_backoff(**probe_kwargs)
             response.choices[0].message.content
             logger.info("Connection check success.")
-        except Exception:
+        except Exception as e:
             raise ConnectionError(
                 f"Failed to connect to GPT API at {self.endpoint}, "
                 f"please check setting in `{CONFIG_FILE}` and `README`."
-            )
+            ) from e
 
 
 with open(CONFIG_FILE, "r") as f:

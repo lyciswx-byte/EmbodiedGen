@@ -125,6 +125,7 @@ def render_asset3d(
         _ = render_api(**input_args)
     except Exception as e:
         logger.error(f"Error occurred during rendering: {e}.")
+        raise
 
     dst_paths = glob(os.path.join(output_root, output_subdir, return_key))
 

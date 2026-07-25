@@ -80,9 +80,9 @@ def is_urdf_articulated(urdf_path: str) -> bool:
             if j_type in ["prismatic", "revolute", "continuous", "planar"]:
                 return True
         return False
-    except Exception as e:
-        print(f"Error parsing URDF {urdf_path}: {e}.")
-        return False
+    except ET.ParseError as e:
+        logger.error(f"Failed to parse URDF {urdf_path}: {e}.")
+        raise
 
 
 def load_actor_from_urdf(
