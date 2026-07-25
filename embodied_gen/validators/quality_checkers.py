@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 
 __all__ = [
+    "GPTChecker",
     "MeshGeoChecker",
     "ImageSegChecker",
     "PartSemanticsChecker",
@@ -107,7 +108,34 @@ class BaseChecker:
         return results
 
 
-class MeshGeoChecker(BaseChecker):
+class GPTChecker(BaseChecker):
+    """Base class for checkers backed by a :class:`GPTclient`.
+
+    Subclasses set a class-level ``DEFAULT_PROMPT`` used when no ``prompt`` is
+    passed to the constructor, avoiding the repeated ``__init__`` boilerplate
+    that stores the client and falls back to a default prompt.
+
+    Attributes:
+        gpt_client (GPTclient): The GPT client used for querying.
+        prompt (str): The prompt sent to the GPT model.
+        verbose (bool): Whether to enable verbose logging.
+    """
+
+    DEFAULT_PROMPT: str = None
+
+    def __init__(
+        self,
+        gpt_client: GPTclient,
+        prompt: str = None,
+        verbose: bool = False,
+    ) -> None:
+        super().__init__(prompt, verbose)
+        self.gpt_client = gpt_client
+        if self.prompt is None:
+            self.prompt = self.DEFAULT_PROMPT
+
+
+class MeshGeoChecker(GPTChecker):
     """A geometry quality checker for 3D mesh assets using GPT-based reasoning.
 
     This class leverages a multi-modal GPT client to analyze rendered images
@@ -119,40 +147,7 @@ class MeshGeoChecker(BaseChecker):
         verbose (bool): Whether to print debug information during evaluation.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        if self.prompt is None:
-            # Old version for TRELLIS.
-            # self.prompt = """
-            # You are an expert in evaluating the geometry quality of generated 3D asset.
-            # You will be given rendered views of a generated 3D asset, type {}, with black background.
-            # Your task is to evaluate the quality of the 3D asset generation,
-            # including geometry, structure, and appearance, based on the rendered views.
-            # Criteria:
-            # - Is the object in the image a single, complete, and well-formed instance,
-            #     without truncation, missing parts, overlapping duplicates, or redundant geometry?
-            # - Minor flaws, asymmetries, or simplifications (e.g., less detail on sides or back,
-            #     soft edges) are acceptable if the object is structurally sound and recognizable.
-            # - Only evaluate geometry. Do not assess texture quality.
-            # - The asset should not contain any unrelated elements, such as
-            #     ground planes, platforms, or background props (e.g., paper, flooring).
-
-            # If all the above criteria are met, return "YES". Otherwise, return
-            #     "NO" followed by a brief explanation (no more than 20 words).
-
-            # Example:
-            # Images show a yellow cup standing on a flat white plane -> NO
-            # -> Response: NO: extra white surface under the object.
-            # Image shows a chair with simplified back legs and soft edges -> YES
-            # """
-
-            self.prompt = """
+    DEFAULT_PROMPT = """
             You are an expert in evaluating the geometry quality of generated 3D asset.
             You will be given rendered views of a generated 3D asset, type {}, with black background.
             Your task is to evaluate the quality of the 3D asset generation,
@@ -183,7 +178,7 @@ class MeshGeoChecker(BaseChecker):
         )
 
 
-class ImageSegChecker(BaseChecker):
+class ImageSegChecker(GPTChecker):
     """A segmentation quality checker for 3D assets using GPT-based reasoning.
 
     This class compares an original image with its segmented version to
@@ -196,16 +191,7 @@ class ImageSegChecker(BaseChecker):
         verbose (bool): Whether to enable verbose logging.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             Task: Evaluate the quality of object segmentation between two images:
                 the first is the original, the second is the segmented result.
 
@@ -233,7 +219,7 @@ class ImageSegChecker(BaseChecker):
         )
 
 
-class PartSemanticsChecker(BaseChecker):
+class PartSemanticsChecker(GPTChecker):
     """An affordance annotation quality checker using GPT-based reasoning.
 
     This checker validates whether an affordance annotation result is
@@ -246,16 +232,7 @@ class PartSemanticsChecker(BaseChecker):
         verbose (bool): Whether to enable verbose logging.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             Task: Check whether the candidate affordance annotation is correct.
 
             You will receive:
@@ -317,23 +294,14 @@ class PartSemanticsChecker(BaseChecker):
         return False, response
 
 
-class PartSegChecker(BaseChecker):
+class PartSegChecker(GPTChecker):
     """A part segmentation quality checker using GPT-based reasoning.
 
     This checker validates whether a colored part-mask multi-view grid
     correctly segments the object parts shown in an aligned RGB multi-view grid.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             Task: Check whether a functional part segmentation result is accurate and actionable.
 
             You will receive:
@@ -433,7 +401,7 @@ class ImageAestheticChecker(BaseChecker):
         return avg_score > self.thresh, avg_score
 
 
-class SemanticConsistChecker(BaseChecker):
+class SemanticConsistChecker(GPTChecker):
     """Checks semantic consistency between text descriptions and segmented images.
 
     Uses GPT to evaluate if the image matches the text in object type, geometry, and color.
@@ -444,16 +412,7 @@ class SemanticConsistChecker(BaseChecker):
         verbose (bool): Whether to enable verbose logging.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             You are an expert in image-text consistency assessment.
             You will be given:
             - A short text description of an object.
@@ -492,7 +451,7 @@ class SemanticConsistChecker(BaseChecker):
         )
 
 
-class TextGenAlignChecker(BaseChecker):
+class TextGenAlignChecker(GPTChecker):
     """Evaluates alignment between text prompts and generated 3D asset images.
 
     Assesses if the rendered images match the text description in category and geometry.
@@ -503,16 +462,7 @@ class TextGenAlignChecker(BaseChecker):
         verbose (bool): Whether to enable verbose logging.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             You are an expert in evaluating the quality of generated 3D assets.
             You will be given:
             - A text description of an object: TEXT
@@ -562,7 +512,7 @@ class TextGenAlignChecker(BaseChecker):
         )
 
 
-class PanoImageGenChecker(BaseChecker):
+class PanoImageGenChecker(GPTChecker):
     """A checker class that validates the quality and realism of generated panoramic indoor images.
 
     Attributes:
@@ -571,16 +521,7 @@ class PanoImageGenChecker(BaseChecker):
         verbose (bool): Whether to print internal processing information for debugging.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             You are a panoramic image analyzer specializing in indoor room structure validation.
 
             Given a generated panoramic image, assess if it meets all the criteria:
@@ -608,7 +549,7 @@ class PanoImageGenChecker(BaseChecker):
         )
 
 
-class PanoImageOccChecker(BaseChecker):
+class PanoImageOccChecker(GPTChecker):
     """Checks for physical obstacles in the bottom-center region of a panoramic image.
 
     This class crops a specified region from the input panoramic image and uses
@@ -621,18 +562,7 @@ class PanoImageOccChecker(BaseChecker):
         verbose (bool, optional): Whether to print verbose logs. Defaults to False.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        box_hw: tuple[int, int],
-        prompt: str = None,
-        verbose: bool = False,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        self.box_hw = box_hw
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             This image is a cropped region from the bottom-center of a panoramic view.
             Please determine whether there is any obstacle present — such as furniture, tables, or other physical objects.
             Ignore floor textures, rugs, carpets, shadows, and lighting effects — they do not count as obstacles.
@@ -647,6 +577,16 @@ class PanoImageOccChecker(BaseChecker):
             or
             "NO: brief explanation."
             """
+
+    def __init__(
+        self,
+        gpt_client: GPTclient,
+        box_hw: tuple[int, int],
+        prompt: str = None,
+        verbose: bool = False,
+    ) -> None:
+        super().__init__(gpt_client, prompt, verbose)
+        self.box_hw = box_hw
 
     def query(self, image_paths: str | Image.Image) -> str:
         if isinstance(image_paths, str):
@@ -715,7 +655,7 @@ class PanoHeightEstimator(object):
         return result
 
 
-class SemanticMatcher(BaseChecker):
+class SemanticMatcher(GPTChecker):
     """Matches query text to semantically similar scene descriptions.
 
     Uses GPT to find the most similar scene IDs from a dictionary.
@@ -727,19 +667,7 @@ class SemanticMatcher(BaseChecker):
         seed (int): Random seed for selection.
     """
 
-    def __init__(
-        self,
-        gpt_client: GPTclient,
-        prompt: str = None,
-        verbose: bool = False,
-        seed: int = None,
-    ) -> None:
-        super().__init__(prompt, verbose)
-        self.gpt_client = gpt_client
-        self.seed = seed
-        random.seed(seed)
-        if self.prompt is None:
-            self.prompt = """
+    DEFAULT_PROMPT = """
             You are an expert in semantic similarity and scene retrieval.
             You will be given:
             - A dictionary where each key is a scene ID, and each value is a scene description.
@@ -778,6 +706,17 @@ class SemanticMatcher(BaseChecker):
             <topk_key_list>
             """
 
+    def __init__(
+        self,
+        gpt_client: GPTclient,
+        prompt: str = None,
+        verbose: bool = False,
+        seed: int = None,
+    ) -> None:
+        super().__init__(gpt_client, prompt, verbose)
+        self.seed = seed
+        random.seed(seed)
+
     def query(
         self, text: str, context: dict, rand: bool = True, params: dict = None
     ) -> str:
@@ -814,7 +753,6 @@ def test_semantic_matcher(
             scene_id, desc = line.split(":", 1)
             scene_dict[scene_id.strip()] = desc.strip()
 
-    office_scene = scene_dict.get("t_scene_office_001")
     text = "bright kitchen"
     SCENE_MATCHER = SemanticMatcher(GPT_CLIENT)
     # gpt_params = {

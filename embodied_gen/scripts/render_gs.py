@@ -29,6 +29,7 @@ from embodied_gen.data.utils import (
     init_kal_camera,
 )
 from embodied_gen.models.gs_model import load_gs_model
+from embodied_gen.utils.general import override_args_with_kwargs
 from embodied_gen.utils.process_media import combine_images_to_grid
 
 logging.basicConfig(
@@ -99,9 +100,7 @@ def parse_args():
 @spaces.GPU
 def entrypoint(**kwargs) -> None:
     args = parse_args()
-    for k, v in kwargs.items():
-        if hasattr(args, k) and v is not None:
-            setattr(args, k, v)
+    args = override_args_with_kwargs(args, kwargs)
 
     # Setup camera parameters
     camera_params = CameraSetting(

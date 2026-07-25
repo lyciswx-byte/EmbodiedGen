@@ -36,6 +36,7 @@ from embodied_gen.models.hunyuan3d import (
 )
 from embodied_gen.models.segment_model import RembgRemover
 from embodied_gen.scripts.render_gs import entrypoint as render_gs_api
+from embodied_gen.utils.general import override_args_with_kwargs
 from embodied_gen.utils.gpt_clients import GPT_CLIENT
 from embodied_gen.utils.inference import image3d_model_infer
 from embodied_gen.utils.log import logger
@@ -160,9 +161,7 @@ def parse_args():
 
 def entrypoint(**kwargs):
     args = parse_args()
-    for k, v in kwargs.items():
-        if hasattr(args, k) and v is not None:
-            setattr(args, k, v)
+    args = override_args_with_kwargs(args, kwargs)
 
     args.image3d_model = str(args.image3d_model).strip().upper()
     if args.image3d_model not in SUPPORTED_IMAGE3D_MODELS:

@@ -31,6 +31,7 @@ from embodied_gen.scripts.imageto3d import (
     SUPPORTED_IMAGE3D_MODELS,
 )
 from embodied_gen.scripts.imageto3d import entrypoint as imageto3d_api
+from embodied_gen.utils.general import override_args_with_kwargs
 from embodied_gen.utils.gpt_clients import GPT_CLIENT
 from embodied_gen.utils.log import logger
 from embodied_gen.utils.process_media import (
@@ -153,9 +154,7 @@ def text_to_image(
 
 def text_to_3d(**kwargs) -> dict:
     args = parse_args()
-    for k, v in kwargs.items():
-        if hasattr(args, k) and v is not None:
-            setattr(args, k, v)
+    args = override_args_with_kwargs(args, kwargs)
 
     args.image3d_model = str(args.image3d_model).strip().upper()
     if args.image3d_model not in SUPPORTED_IMAGE3D_MODELS:

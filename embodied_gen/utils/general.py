@@ -1,11 +1,35 @@
-import random
+import argparse
 import logging
+import random
 import warnings
 
 import numpy as np
 import torch
 
-__all__ = ["filter_warnings", "set_seed"]
+__all__ = ["filter_warnings", "set_seed", "override_args_with_kwargs"]
+
+
+def override_args_with_kwargs(
+    args: argparse.Namespace, kwargs: dict
+) -> argparse.Namespace:
+    """Override parsed CLI ``args`` with non-None values from ``kwargs``.
+
+    Only attributes already present on ``args`` are updated, so unknown keyword
+    arguments are silently ignored. Modifies ``args`` in place and returns it.
+
+    Args:
+        args (argparse.Namespace): Parsed command-line arguments.
+        kwargs (dict): Overrides, typically the keyword arguments of an
+            ``entrypoint(**kwargs)`` function.
+
+    Returns:
+        argparse.Namespace: The updated ``args``.
+    """
+    for k, v in kwargs.items():
+        if hasattr(args, k) and v is not None:
+            setattr(args, k, v)
+
+    return args
 
 
 def filter_warnings() -> None:

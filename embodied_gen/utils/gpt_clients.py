@@ -17,7 +17,6 @@
 
 import base64
 import logging
-import math
 import os
 from io import BytesIO
 from typing import Optional
@@ -33,6 +32,7 @@ from tenacity import (
     stop_after_delay,
     wait_random_exponential,
 )
+from embodied_gen.utils.vis_utils import combine_images_to_grid
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.basicConfig(level=logging.WARNING)
@@ -49,38 +49,6 @@ DEFAULT_GPT_TIMEOUT = float(os.environ.get("GPT_TIMEOUT", 120))
 # GPT-5.x counts reasoning tokens against this cap, so it must be high
 # enough to leave room for both reasoning and the visible reply.
 GPT5_DEFAULT_MAX_COMPLETION_TOKENS = 8192
-
-
-def combine_images_to_grid(
-    images: list[str | Image.Image],
-    cat_row_col: tuple[int, int] = None,
-    target_wh: tuple[int, int] = (512, 512),
-    image_mode: str = "RGB",
-) -> list[Image.Image]:
-    n_images = len(images)
-    if n_images == 1:
-        return images
-
-    if cat_row_col is None:
-        n_col = math.ceil(math.sqrt(n_images))
-        n_row = math.ceil(n_images / n_col)
-    else:
-        n_row, n_col = cat_row_col
-
-    images = [
-        Image.open(p).convert(image_mode) if isinstance(p, str) else p
-        for p in images
-    ]
-    images = [img.resize(target_wh) for img in images]
-
-    grid_w, grid_h = n_col * target_wh[0], n_row * target_wh[1]
-    grid = Image.new(image_mode, (grid_w, grid_h), (0, 0, 0))
-
-    for idx, img in enumerate(images):
-        row, col = divmod(idx, n_col)
-        grid.paste(img, (col * target_wh[0], row * target_wh[1]))
-
-    return [grid]
 
 
 class GPTclient:
