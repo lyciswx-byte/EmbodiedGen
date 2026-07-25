@@ -56,6 +56,13 @@ node_modules
 /site/
 /public/
 
+# secrets
+.env
+.env.*
+.secrets/
+*.pem
+*.key
+
 # local files
 .DS_Store
 build.sh

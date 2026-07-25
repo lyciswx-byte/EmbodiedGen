@@ -306,11 +306,18 @@ def _download_url_to_path(url: str, dst: str, cfg: HunyuanConfig) -> int:
     """
     from urllib.parse import urlparse
 
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise RuntimeError(
+            f"Hunyuan3D refused download URL with scheme "
+            f"{parsed.scheme!r} for {os.path.basename(dst)}."
+        )
+
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     logger.info(
         "HUNYUAN3D downloading %s from host=%s",
         os.path.basename(dst),
-        urlparse(url).hostname or "?",
+        parsed.hostname,
     )
     total = 0
     timeout = cfg.connect_timeout + cfg.read_timeout

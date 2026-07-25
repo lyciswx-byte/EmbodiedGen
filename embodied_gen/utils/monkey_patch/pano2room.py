@@ -25,6 +25,19 @@ from PIL import Image
 from torchvision import transforms
 
 
+def _safe_extract_zip(zip_path: str, extract_dir: str) -> None:
+    """Extract ``zip_path`` into ``extract_dir``, rejecting escaping members."""
+    dest_root = os.path.realpath(extract_dir)
+    with zipfile.ZipFile(zip_path, "r") as zip_ref:
+        for member in zip_ref.namelist():
+            target = os.path.realpath(os.path.join(dest_root, member))
+            if os.path.commonpath([target, dest_root]) != dest_root:
+                raise ValueError(
+                    f"Refusing to extract {member!r} outside {dest_root}."
+                )
+        zip_ref.extractall(dest_root)
+
+
 def monkey_patch_pano2room():
     """Monkey patches pano2room components with custom initializers and model paths."""
     current_file_path = os.path.abspath(__file__)
@@ -139,8 +152,7 @@ def monkey_patch_pano2room():
 
         if not os.path.exists(extract_dir):
             os.makedirs(extract_dir, exist_ok=True)
-            with zipfile.ZipFile(zip_path, "r") as zip_ref:
-                zip_ref.extractall(extract_dir)
+            _safe_extract_zip(zip_path, extract_dir)
 
         config_path = os.path.join(extract_dir, 'big-lama', 'config.yaml')
         checkpoint_path = os.path.join(
