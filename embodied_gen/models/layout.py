@@ -440,8 +440,10 @@ class LayoutDesigner(object):
             output = json.loads(cleaned)
         except json.JSONDecodeError as e:
             raise json.JSONDecodeError(
-                f"Error: {e}, failed to parse JSON response: {response}"
-            )
+                f"Error: {e.msg}, failed to parse JSON response: {response}",
+                e.doc,
+                e.pos,
+            ) from e
 
         return output
 
